@@ -1,0 +1,188 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized ANU Technologies administrator record keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["owner", "admin"] }
+      },
+      "required": ["email", "role"]
+    },
+    "GalleryPhoto": {
+      "title": "GalleryPhoto",
+      "description": "Photograph displayed in the public ANU Technologies gallery.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "caption": { "type": "string", "maxLength": 500 },
+        "category": {
+          "type": "string",
+          "enum": ["Lab & Classroom", "Student Batches", "Campus & Events", "Official Records"]
+        },
+        "imageUrl": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "storagePath": { "type": "string", "maxLength": 400 },
+        "order": { "type": "number" },
+        "rotate": { "type": "number" },
+        "layout": {
+          "type": "string",
+          "enum": ["standard", "contain-dark", "contain-light"]
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "caption", "category", "imageUrl", "order", "createdAt", "updatedAt"]
+    },
+    "Course": {
+      "title": "Course",
+      "description": "Computer education course offered by ANU Technologies.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "category": {
+          "type": "string",
+          "enum": ["Programming", "Office & Diplomas", "Accounting & Design"]
+        },
+        "level": { "type": "string", "minLength": 1, "maxLength": 50 },
+        "mode": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "duration": { "type": "string", "maxLength": 60 },
+        "iconName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "shortDescription": { "type": "string", "minLength": 1, "maxLength": 280 },
+        "overview": { "type": "string", "minLength": 1, "maxLength": 1200 },
+        "topics": { "type": "array" },
+        "outcomes": { "type": "array" },
+        "idealFor": { "type": "string", "maxLength": 300 },
+        "imageUrl": { "type": "string", "maxLength": 1000 },
+        "storagePath": { "type": "string", "maxLength": 400 },
+        "published": { "type": "boolean" },
+        "order": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title",
+        "category",
+        "level",
+        "mode",
+        "iconName",
+        "shortDescription",
+        "overview",
+        "topics",
+        "outcomes",
+        "published",
+        "order",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Review": {
+      "title": "Review",
+      "description": "Student review moderated by the admin before public display.",
+      "type": "object",
+      "properties": {
+        "studentName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "course": { "type": "string", "maxLength": 80 },
+        "rating": { "type": "number" },
+        "description": { "type": "string", "minLength": 10, "maxLength": 600 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentName", "course", "rating", "description", "status", "createdAt", "updatedAt"]
+    },
+    "Enquiry": {
+      "title": "Enquiry",
+      "description": "Private student enquiry submitted via the website contact form.",
+      "type": "object",
+      "properties": {
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "phone": { "type": "string", "minLength": 10, "maxLength": 20 },
+        "email": { "type": "string", "minLength": 5, "maxLength": 120 },
+        "course": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "message": { "type": "string", "minLength": 8, "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["new", "contacted"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fullName", "phone", "email", "course", "message", "status", "createdAt", "updatedAt"]
+    },
+    "ContactSettings": {
+      "title": "ContactSettings",
+      "description": "Public institute contact information and social links.",
+      "type": "object",
+      "properties": {
+        "phoneDisplay": { "type": "string", "minLength": 7, "maxLength": 25 },
+        "whatsappNumber": { "type": "string", "minLength": 7, "maxLength": 20 },
+        "email": { "type": "string", "minLength": 5, "maxLength": 120 },
+        "address": { "type": "string", "minLength": 5, "maxLength": 300 },
+        "addressShort": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "mapEmbedUrl": { "type": "string", "maxLength": 1000 },
+        "directionsUrl": { "type": "string", "maxLength": 1000 },
+        "facebookUrl": { "type": "string", "maxLength": 500 },
+        "instagramUrl": { "type": "string", "maxLength": 500 },
+        "youtubeUrl": { "type": "string", "maxLength": 500 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "phoneDisplay",
+        "whatsappNumber",
+        "email",
+        "address",
+        "addressShort",
+        "updatedAt"
+      ]
+    },
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Public homepage, about, mission, vision, and footer copy.",
+      "type": "object",
+      "properties": {
+        "heroHeading": { "type": "string", "minLength": 5, "maxLength": 180 },
+        "heroDescription": { "type": "string", "minLength": 10, "maxLength": 400 },
+        "aboutDescription": { "type": "string", "minLength": 10, "maxLength": 600 },
+        "aboutExtended": { "type": "string", "maxLength": 1000 },
+        "mission": { "type": "string", "minLength": 10, "maxLength": 500 },
+        "vision": { "type": "string", "minLength": 10, "maxLength": 500 },
+        "approach": { "type": "string", "maxLength": 500 },
+        "footerDescription": { "type": "string", "minLength": 10, "maxLength": 400 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "heroHeading",
+        "heroDescription",
+        "aboutDescription",
+        "mission",
+        "vision",
+        "footerDescription",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Allowlisted admin UIDs for CMS access control."
+    },
+    "/gallery/{photoId}": {
+      "schema": { "$ref": "#/entities/GalleryPhoto" },
+      "description": "Gallery photographs managed by admin and publicly readable."
+    },
+    "/courses/{courseId}": {
+      "schema": { "$ref": "#/entities/Course" },
+      "description": "Courses managed by admin; only published courses are publicly readable."
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/Review" },
+      "description": "Visitor-submitted student reviews; created as pending, visible publicly only when approved."
+    },
+    "/enquiries/{enquiryId}": {
+      "schema": { "$ref": "#/entities/Enquiry" },
+      "description": "Private student enquiries; publicly submittable, readable and manageable only by admin."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/SiteSettings" },
+      "description": "Public site and contact configuration documents (site, contact)."
+    }
+  }
+}

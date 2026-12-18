@@ -1,0 +1,276 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (
+          request.auth.token.email_verified == true &&
+          request.auth.token.email is string &&
+          (
+            request.auth.token.email.lower() == 'pravallikap626@gmail.com' ||
+            request.auth.token.email.lower() == 'arunapasagadugula@gmail.com'
+          )
+        )
+      );
+    }
+
+    function isSafeUrl(url) {
+      return url is string && url.size() <= 1000 && (
+        url == '' ||
+        url.matches('^https://.*') ||
+        url.matches('^http://.*') ||
+        url.matches('^/assets/.*')
+      );
+    }
+
+    function isValidGalleryPhoto(data) {
+      return data.keys().hasAll(['title', 'caption', 'category', 'imageUrl', 'order', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['title', 'caption', 'category', 'imageUrl', 'storagePath', 'order', 'rotate', 'layout', 'createdAt', 'updatedAt']) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.caption is string && data.caption.size() <= 500 &&
+        data.category in ['Lab & Classroom', 'Student Batches', 'Campus & Events', 'Official Records'] &&
+        data.imageUrl is string && data.imageUrl.size() >= 1 && isSafeUrl(data.imageUrl) &&
+        (!('storagePath' in data) || (data.storagePath is string && data.storagePath.size() <= 400)) &&
+        data.order is number && data.order >= 0 && data.order <= 10000 &&
+        (!('rotate' in data) || (data.rotate is number && data.rotate in [-90, 0, 90, 180])) &&
+        (!('layout' in data) || (data.layout is string && data.layout in ['standard', 'contain-dark', 'contain-light'])) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidStringList(items, maxItems) {
+      return items is list &&
+        items.size() <= maxItems &&
+        (items.size() == 0 || (items[0] is string && items[0].size() <= 300));
+    }
+
+    function isValidCourse(data) {
+      return data.keys().hasAll([
+          'title', 'category', 'level', 'mode', 'iconName',
+          'shortDescription', 'overview', 'topics', 'outcomes',
+          'published', 'order', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'title', 'category', 'level', 'mode', 'duration', 'iconName',
+          'shortDescription', 'overview', 'topics', 'outcomes', 'idealFor',
+          'imageUrl', 'storagePath', 'published', 'order', 'createdAt', 'updatedAt'
+        ]) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
+        data.category in ['Programming', 'Office & Diplomas', 'Accounting & Design'] &&
+        data.level is string && data.level.size() >= 1 && data.level.size() <= 50 &&
+        data.mode is string && data.mode.size() >= 1 && data.mode.size() <= 60 &&
+        (!('duration' in data) || (data.duration is string && data.duration.size() <= 60)) &&
+        data.iconName is string && data.iconName.size() >= 1 && data.iconName.size() <= 40 &&
+        data.shortDescription is string && data.shortDescription.size() >= 1 && data.shortDescription.size() <= 280 &&
+        data.overview is string && data.overview.size() >= 1 && data.overview.size() <= 1200 &&
+        isValidStringList(data.topics, 12) &&
+        isValidStringList(data.outcomes, 10) &&
+        (!('idealFor' in data) || (data.idealFor is string && data.idealFor.size() <= 300)) &&
+        (!('imageUrl' in data) || isSafeUrl(data.imageUrl)) &&
+        (!('storagePath' in data) || (data.storagePath is string && data.storagePath.size() <= 400)) &&
+        data.published is bool &&
+        data.order is number && data.order >= 0 && data.order <= 10000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidReview(data) {
+      return data.keys().hasAll(['studentName', 'course', 'rating', 'description', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['studentName', 'course', 'rating', 'description', 'status', 'createdAt', 'updatedAt']) &&
+        data.studentName is string && data.studentName.size() >= 2 && data.studentName.size() <= 80 &&
+        data.course is string && data.course.size() <= 80 &&
+        data.rating is int && data.rating >= 1 && data.rating <= 5 &&
+        data.description is string && data.description.size() >= 10 && data.description.size() <= 600 &&
+        data.status in ['pending', 'approved', 'rejected'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidEnquiry(data) {
+      return data.keys().hasAll(['fullName', 'phone', 'email', 'course', 'message', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['fullName', 'phone', 'email', 'course', 'message', 'status', 'createdAt', 'updatedAt']) &&
+        data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100 &&
+        data.phone is string && data.phone.size() >= 10 && data.phone.size() <= 20 &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 120 &&
+        data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$') &&
+        data.course is string && data.course.size() >= 2 && data.course.size() <= 100 &&
+        data.message is string && data.message.size() >= 8 && data.message.size() <= 1000 &&
+        data.status in ['new', 'contacted'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidContactSettings(data) {
+      return data.keys().hasAll(['phoneDisplay', 'whatsappNumber', 'email', 'address', 'addressShort', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'phoneDisplay', 'whatsappNumber', 'email', 'address', 'addressShort',
+          'mapEmbedUrl', 'directionsUrl', 'facebookUrl', 'instagramUrl', 'youtubeUrl', 'updatedAt'
+        ]) &&
+        data.phoneDisplay is string && data.phoneDisplay.size() >= 7 && data.phoneDisplay.size() <= 25 &&
+        data.whatsappNumber is string && data.whatsappNumber.size() >= 7 && data.whatsappNumber.size() <= 20 &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 120 &&
+        data.address is string && data.address.size() >= 5 && data.address.size() <= 300 &&
+        data.addressShort is string && data.addressShort.size() >= 3 && data.addressShort.size() <= 120 &&
+        (!('mapEmbedUrl' in data) || isSafeUrl(data.mapEmbedUrl)) &&
+        (!('directionsUrl' in data) || isSafeUrl(data.directionsUrl)) &&
+        (!('facebookUrl' in data) || isSafeUrl(data.facebookUrl)) &&
+        (!('instagramUrl' in data) || isSafeUrl(data.instagramUrl)) &&
+        (!('youtubeUrl' in data) || isSafeUrl(data.youtubeUrl)) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSiteSettings(data) {
+      return data.keys().hasAll([
+          'heroHeading', 'heroDescription', 'aboutDescription',
+          'mission', 'vision', 'footerDescription', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'heroHeading', 'heroDescription', 'aboutDescription', 'aboutExtended',
+          'mission', 'vision', 'approach', 'footerDescription', 'updatedAt'
+        ]) &&
+        data.heroHeading is string && data.heroHeading.size() >= 5 && data.heroHeading.size() <= 180 &&
+        data.heroDescription is string && data.heroDescription.size() >= 10 && data.heroDescription.size() <= 400 &&
+        data.aboutDescription is string && data.aboutDescription.size() >= 10 && data.aboutDescription.size() <= 600 &&
+        (!('aboutExtended' in data) || (data.aboutExtended is string && data.aboutExtended.size() <= 1000)) &&
+        data.mission is string && data.mission.size() >= 10 && data.mission.size() <= 500 &&
+        data.vision is string && data.vision.size() >= 10 && data.vision.size() <= 500 &&
+        (!('approach' in data) || (data.approach is string && data.approach.size() <= 500)) &&
+        data.footerDescription is string && data.footerDescription.size() >= 10 && data.footerDescription.size() <= 400 &&
+        data.updatedAt is timestamp;
+    }
+
+    // 1. Admin Allowlist (managed via Firebase Console only)
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    // 2. Gallery Photos (public read, admin write)
+    match /gallery/{photoId} {
+      allow get: if isValidId(photoId);
+      allow list: if true;
+      allow create: if isValidId(photoId) &&
+        isValidGalleryPhoto(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow update: if isValidId(photoId) &&
+        isValidGalleryPhoto(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'caption', 'category', 'imageUrl', 'storagePath', 'order', 'rotate', 'layout', 'updatedAt']) &&
+        isAdmin();
+      allow delete: if isValidId(photoId) && isAdmin();
+    }
+
+    // 3. Courses (public reads ONLY published courses, admin full CRUD)
+    match /courses/{courseId} {
+      allow get: if isValidId(courseId) && (resource.data.published == true || isAdmin());
+      allow list: if resource.data.published == true || isAdmin();
+      allow create: if isValidId(courseId) &&
+        isValidCourse(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow update: if isValidId(courseId) &&
+        isValidCourse(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'category', 'level', 'mode', 'duration', 'iconName',
+          'shortDescription', 'overview', 'topics', 'outcomes', 'idealFor',
+          'imageUrl', 'storagePath', 'published', 'order', 'updatedAt'
+        ]) &&
+        isAdmin();
+      allow delete: if isValidId(courseId) && isAdmin();
+    }
+
+    // 4. Student Reviews (public can submit pending only; public reads approved only; admin moderates)
+    match /reviews/{reviewId} {
+      allow get: if isValidId(reviewId) && (resource.data.status == 'approved' || isAdmin());
+      allow list: if resource.data.status == 'approved' || isAdmin();
+      allow create: if isValidId(reviewId) &&
+        isValidReview(incoming()) &&
+        incoming().status == 'pending' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(reviewId) &&
+        isValidReview(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'studentName', 'course', 'rating', 'description', 'updatedAt']) &&
+        isAdmin();
+      allow delete: if isValidId(reviewId) && isAdmin();
+    }
+
+    // 5. Student Enquiries (public can submit new only; strictly admin read/update/delete for PII isolation)
+    match /enquiries/{enquiryId} {
+      allow get: if isValidId(enquiryId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(enquiryId) &&
+        isValidEnquiry(incoming()) &&
+        incoming().status == 'new' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(enquiryId) &&
+        isValidEnquiry(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) &&
+        isAdmin();
+      allow delete: if isValidId(enquiryId) && isAdmin();
+    }
+
+    // 6. Site & Contact Settings (public read of site/contact docs, admin write)
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && (settingId == 'site' || settingId == 'contact' || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(settingId) &&
+        incoming().updatedAt == request.time &&
+        (
+          (settingId == 'contact' && isValidContactSettings(incoming())) ||
+          (settingId == 'site' && isValidSiteSettings(incoming()))
+        ) &&
+        isAdmin();
+      allow update: if isValidId(settingId) &&
+        incoming().updatedAt == request.time &&
+        (
+          (settingId == 'contact' && isValidContactSettings(incoming()) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'phoneDisplay', 'whatsappNumber', 'email', 'address', 'addressShort',
+              'mapEmbedUrl', 'directionsUrl', 'facebookUrl', 'instagramUrl', 'youtubeUrl', 'updatedAt'
+            ])) ||
+          (settingId == 'site' && isValidSiteSettings(incoming()) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'heroHeading', 'heroDescription', 'aboutDescription', 'aboutExtended',
+              'mission', 'vision', 'approach', 'footerDescription', 'updatedAt'
+            ]))
+        ) &&
+        isAdmin();
+      allow delete: if isValidId(settingId) && isAdmin();
+    }
+  }
+}

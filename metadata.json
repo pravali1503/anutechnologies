@@ -1,0 +1,6 @@
+{
+  "name": "ANU Technologies",
+  "description": "Official website for ANU Technologies, a computer coaching and training institute in Narsipatnam offering practical courses in programming, MS Office, DCA, PGDCA, Photoshop, Tally, and DTP.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
